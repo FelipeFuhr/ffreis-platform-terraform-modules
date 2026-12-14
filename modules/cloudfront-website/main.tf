@@ -105,6 +105,35 @@ resource "aws_cloudfront_origin_access_control" "website" {
 }
 
 # ---------------------------------------------------------------------------
+# Private download (opt-in): signed-URL-only behavior fronting a caller-owned
+# private S3 bucket. Every resource below is gated on count = var.private_download
+# != null; when it is null (the default) none of this exists and the
+# distribution behaves exactly as before. See var.private_download.
+# ---------------------------------------------------------------------------
+resource "aws_cloudfront_origin_access_control" "private_download" {
+  count                             = var.private_download != null ? 1 : 0
+  name                              = "${var.bucket_name}-private-download-oac"
+  description                       = "OAC for ${var.bucket_name} private download bucket"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
+resource "aws_cloudfront_public_key" "private_download" {
+  count       = var.private_download != null ? 1 : 0
+  name        = "${var.bucket_name}-private-download-key"
+  comment     = "Signed-URL verification key for ${var.bucket_name} private downloads"
+  encoded_key = var.private_download.public_key_pem
+}
+
+resource "aws_cloudfront_key_group" "private_download" {
+  count   = var.private_download != null ? 1 : 0
+  name    = "${var.bucket_name}-private-download-keygroup"
+  comment = "Trusted key group for ${var.bucket_name} private downloads"
+  items   = [aws_cloudfront_public_key.private_download[0].id]
+}
+
+# ---------------------------------------------------------------------------
 # CloudFront distribution
 # ---------------------------------------------------------------------------
 #trivy:ignore:*
@@ -179,6 +208,28 @@ resource "aws_cloudfront_distribution" "website" {
     }
   }
 
+  # Private-download origin (conditional) — the caller's own private S3
+  # bucket, fronted via the separate OAC above and reachable only through
+  # the signed-URL-only behavior below. See var.private_download.
+  dynamic "origin" {
+    for_each = var.private_download != null ? [1] : []
+    content {
+      domain_name              = var.private_download.bucket_regional_domain_name
+      origin_id                = "S3-private-download"
+      origin_access_control_id = aws_cloudfront_origin_access_control.private_download[0].id
+
+      # Pin response_completion_timeout to its AWS default (0) for the same
+      # plan-stability reason as the S3 and API Gateway origins above.
+      response_completion_timeout = 0
+
+      # OAC is used (origin_access_control_id above) instead of legacy OAI;
+      # see the note on the S3 origin above for why this must still be "".
+      s3_origin_config {
+        origin_access_identity = ""
+      }
+    }
+  }
+
   # Default behaviour — serve static files from S3
   default_cache_behavior {
     target_origin_id           = "S3-${var.bucket_name}"
@@ -219,6 +270,24 @@ resource "aws_cloudfront_distribution" "website" {
       origin_request_policy_id   = local.origin_request_policy_all_except_host
       response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
       compress                   = false
+    }
+  }
+
+  # Private-download behavior (conditional) — signed-URL-only, no caching.
+  # A signed URL's signature is a per-request-unique query-string value, so
+  # caching by URL would be pointless and wasteful: use CachingDisabled.
+  dynamic "ordered_cache_behavior" {
+    for_each = var.private_download != null ? [1] : []
+    content {
+      path_pattern               = var.private_download.path_pattern
+      target_origin_id           = "S3-private-download"
+      viewer_protocol_policy     = "https-only"
+      allowed_methods            = ["GET", "HEAD"]
+      cached_methods             = ["GET", "HEAD"]
+      cache_policy_id            = local.cache_policy_disabled
+      trusted_key_groups         = [aws_cloudfront_key_group.private_download[0].id]
+      response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
+      compress                   = true
     }
   }
 

@@ -186,3 +186,42 @@ variable "cache_policy_id" {
     error_message = "cache_policy_id must be a non-empty managed policy UUID."
   }
 }
+
+variable "private_download" {
+  description = <<-EOT
+    Enables a second, SIGNED-URL-ONLY cache behavior fronting an externally
+    managed private S3 bucket (one this module does NOT create or own --
+    the caller's own bucket, e.g. a `modules/s3-bucket` instance elsewhere in
+    their stack). null (the default) adds no extra origin, no extra
+    behavior, no key group -- this module behaves exactly as before.
+
+    Use this for a "gated document download" flow: the caller's own Lambda
+    generates a CloudFront SIGNED URL (not an S3 presigned URL) pointed at
+    this behavior's path pattern, so end users never see a raw
+    *.s3.amazonaws.com link -- the URL stays on this distribution's own
+    custom domain throughout.
+  EOT
+  type = object({
+    bucket_arn                  = string
+    bucket_regional_domain_name = string
+    path_pattern                = string
+    public_key_pem              = string
+  })
+  default = null
+
+  # try(..., true) rather than var.private_download == null || <expr>: `||`
+  # is not reliably short-circuiting across all Terraform versions (see the
+  # same note in modules/budget/variables.tf), so the guard has to be
+  # structural — a failed dereference on a null object means "not
+  # applicable", not "violated".
+  validation {
+    condition = try(
+      trimspace(var.private_download.bucket_arn) != "" &&
+      trimspace(var.private_download.bucket_regional_domain_name) != "" &&
+      trimspace(var.private_download.path_pattern) != "" &&
+      trimspace(var.private_download.public_key_pem) != "",
+      true,
+    )
+    error_message = "private_download.bucket_arn, bucket_regional_domain_name, path_pattern, and public_key_pem must all be non-empty when private_download is set."
+  }
+}
