@@ -22,7 +22,10 @@ No modules.
 | Name | Type |
 |------|------|
 | [aws_cloudfront_distribution.website](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_distribution) | resource |
+| [aws_cloudfront_key_group.private_download](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_key_group) | resource |
+| [aws_cloudfront_origin_access_control.private_download](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_origin_access_control) | resource |
 | [aws_cloudfront_origin_access_control.website](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_origin_access_control) | resource |
+| [aws_cloudfront_public_key.private_download](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_public_key) | resource |
 | [aws_s3_bucket.website](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
 | [aws_s3_bucket_lifecycle_configuration.website](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
 | [aws_s3_bucket_logging.website](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_logging) | resource |
@@ -55,6 +58,7 @@ No modules.
 | <a name="input_not_found_page"></a> [not\_found\_page](#input\_not\_found\_page) | Path to the 404 error page (must exist in the S3 bucket). | `string` | `"/404.html"` | no |
 | <a name="input_prevent_destroy"></a> [prevent\_destroy](#input\_prevent\_destroy) | Set true in production to block accidental resource destruction. Uses a terraform\_data guard — to destroy the module, set this to false and apply first. | `bool` | `false` | no |
 | <a name="input_price_class"></a> [price\_class](#input\_price\_class) | CloudFront price class. PriceClass\_100 = NA+EU only (cheapest). PriceClass\_200 = +Asia/ME/Africa. PriceClass\_All = all edge locations. | `string` | `"PriceClass_100"` | no |
+| <a name="input_private_download"></a> [private\_download](#input\_private\_download) | Enables a second, SIGNED-URL-ONLY cache behavior fronting an externally<br/>managed private S3 bucket (one this module does NOT create or own --<br/>the caller's own bucket, e.g. a `modules/s3-bucket` instance elsewhere in<br/>their stack). null (the default) adds no extra origin, no extra<br/>behavior, no key group -- this module behaves exactly as before.<br/><br/>Use this for a "gated document download" flow: the caller's own Lambda<br/>generates a CloudFront SIGNED URL (not an S3 presigned URL) pointed at<br/>this behavior's path pattern, so end users never see a raw<br/>*.s3.amazonaws.com link -- the URL stays on this distribution's own<br/>custom domain throughout. | <pre>object({<br/>    bucket_arn                  = string<br/>    bucket_regional_domain_name = string<br/>    path_pattern                = string<br/>    public_key_pem              = string<br/>  })</pre> | `null` | no |
 | <a name="input_s3_access_logs_bucket_name"></a> [s3\_access\_logs\_bucket\_name](#input\_s3\_access\_logs\_bucket\_name) | Central S3 bucket name that receives access logs for the website bucket. | `string` | n/a | yes |
 | <a name="input_s3_access_logs_prefix"></a> [s3\_access\_logs\_prefix](#input\_s3\_access\_logs\_prefix) | Prefix for website bucket access logs in the central logging bucket. Empty uses a module default. | `string` | `""` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | Tags applied to all resources. | `map(string)` | `{}` | no |
@@ -74,4 +78,6 @@ No modules.
 | <a name="output_distribution_hosted_zone_id"></a> [distribution\_hosted\_zone\_id](#output\_distribution\_hosted\_zone\_id) | Route 53 hosted zone ID for the CloudFront distribution. Use with alias records. |
 | <a name="output_distribution_id"></a> [distribution\_id](#output\_distribution\_id) | CloudFront distribution ID. |
 | <a name="output_encryption_algorithm"></a> [encryption\_algorithm](#output\_encryption\_algorithm) | S3 bucket encryption algorithm in use (AES256 = SSE-S3, aws:kms = SSE-KMS). |
+| <a name="output_private_download_bucket_policy_statement_json"></a> [private\_download\_bucket\_policy\_statement\_json](#output\_private\_download\_bucket\_policy\_statement\_json) | JSON-encoded IAM policy STATEMENT (not a full document) granting<br/>cloudfront.amazonaws.com s3:GetObject on the caller's private download<br/>bucket, scoped to this distribution via an AWS:SourceArn condition on<br/>distribution\_arn. This module does not own that bucket and so cannot<br/>attach a bucket policy to it directly -- the caller merges this<br/>statement into their own bucket policy document instead. null when<br/>private\_download is not set. |
+| <a name="output_private_download_key_pair_id"></a> [private\_download\_key\_pair\_id](#output\_private\_download\_key\_pair\_id) | CloudFront public key ID for the private\_download trusted key group. The caller's Lambda passes this as Key-Pair-Id when generating a CloudFront signed URL. null when private\_download is not set. |
 <!-- END_TF_DOCS -->

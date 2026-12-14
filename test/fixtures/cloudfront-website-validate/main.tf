@@ -36,3 +36,44 @@ module "website" {
 output "distribution_arn" {
   value = module.website.distribution_arn
 }
+
+# Opt-in private_download, exercised in the same fixture as the baseline
+# module above so a validate run catches a syntax or type error in either
+# shape together. public_key_pem below is a fixture placeholder, never a
+# real key — this path is gitleaks-allowlisted (test/fixtures/**) anyway.
+#trivy:ignore:*
+module "website_with_private_download" {
+  #checkov:skip=CKV_AWS_310:This validate-only fixture exercises a module that manages a single website origin plus an optional API origin; redundant origin failover must be caller-designed.
+  #checkov:skip=CKV2_AWS_47:AMR enforcement belongs to a caller-managed WAF policy, not the module wiring test; this fixture supplies no WAF Web ACL at all.
+  #checkov:skip=CKV_AWS_144:This validate-only fixture does not provision a caller-managed replication destination bucket; CRR is intentionally outside fixture scope.
+  #checkov:skip=CKV2_AWS_62:Static website origin buckets in this module do not emit native S3 event notifications by default; integrations are caller-specific.
+  source = "../../../modules/cloudfront-website"
+
+  bucket_name                               = "validate-example-private-download-bucket"
+  s3_access_logs_bucket_name                = "validate-example-access-logs"
+  cloudfront_access_logs_bucket_domain_name = "validate-example-access-logs.s3.amazonaws.com"
+
+  private_download = {
+    bucket_arn                  = "arn:aws:s3:::validate-example-private-downloads"
+    bucket_regional_domain_name = "validate-example-private-downloads.s3.us-east-1.amazonaws.com"
+    path_pattern                = "/downloads/*"
+    public_key_pem              = <<-EOT
+      -----BEGIN PUBLIC KEY-----
+      MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFIXTUREFIXTUREFIXTUREFIXTUR
+      EFIXTUREFIXTUREFIXTUREFIXTUREFIXTUREFIXTUREFIXTUREFIXTUREFIXT==
+      -----END PUBLIC KEY-----
+    EOT
+  }
+
+  tags = {
+    ManagedBy = "terratest"
+  }
+}
+
+output "private_download_key_pair_id" {
+  value = module.website_with_private_download.private_download_key_pair_id
+}
+
+output "private_download_bucket_policy_statement_json" {
+  value = module.website_with_private_download.private_download_bucket_policy_statement_json
+}
