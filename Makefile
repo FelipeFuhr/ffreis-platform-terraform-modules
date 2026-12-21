@@ -68,8 +68,13 @@ lint:
 	tflint --recursive --format compact
 
 ## security: run trivy Terraform config scan
+# Skips .claude/worktrees and .worktrees: these hold OTHER in-flight agents'
+# checkouts of unrelated repos nested under this one's working tree (not this
+# repo's own shipped content), and trivy -- unlike git-aware tools -- doesn't
+# skip them on its own.
 security:
-	trivy config --exit-code 1 --severity HIGH,CRITICAL .
+	trivy config --exit-code 1 --severity HIGH,CRITICAL \
+		--skip-dirs ".claude/worktrees/**" --skip-dirs ".worktrees/**" .
 
 ## sec: alias for security (shared lefthook complex/release tiers call `make sec`)
 sec: security
