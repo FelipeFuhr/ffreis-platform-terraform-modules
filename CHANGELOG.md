@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.19.0](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/compare/v2.18.0...v2.19.0) (2026-12-21)
+
+
+### Features
+
+* **iam-policy-templates:** add shared per-project IAM policy template module ([#117](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/issues/117)) ([62816ea](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/commit/62816ea374fd482856d0148ac6e844dd4d9ada63))
+
 ## [2.18.0](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/compare/v2.17.1...v2.18.0) (2026-12-20)
 
 
