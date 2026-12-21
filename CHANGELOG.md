@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.18.0](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/compare/v2.17.1...v2.18.0) (2026-12-20)
+
+
+### Features
+
+* **budget:** add an optional enforcement action, so a budget can stop spend ([#113](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/issues/113)) ([58d8945](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/commit/58d8945ca41b2defb4986ba57db3241a554dbf29))
+* **cloudfront-website:** add opt-in signed-URL private download ([#116](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/issues/116)) ([918fde5](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/commit/918fde54779cbb4591b2ae5d07dd36b67dd2fe37))
+* **tagging:** allow paysim.ffreis.com in the domain allowlist ([#115](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/issues/115)) ([4413f72](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/commit/4413f7285ce0f88102e18acdd6c84909c879c6e9))
+
 ## [2.17.1](https://github.com/FelipeFuhr/ffreis-platform-terraform-modules/compare/v2.17.0...v2.17.1) (2026-11-09)
 
 
